@@ -1,0 +1,24 @@
+// Confere cada número citado nas aulas contra o motor.
+const fs=require('fs'),path=require('path'),assert=require('assert'),F=path.join(__dirname,'..');require('vm').runInThisContext(['motor.js','calculo.js'].map(f=>fs.readFileSync(path.join(F,f),'utf8')).join('\n'))
+const b=fs.readFileSync(path.join(F,'equities.bin')),E=createEngine(new Uint16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))),C=createCalc(),ix=n=>[...Array(169).keys()].find(i=>C.label(i)===n),all=Array(169).fill(1),ord=[...Array(169).keys()].sort((x,y)=>E.versus(y,all)-E.versus(x,all))
+const is=(v,e,m,t=1)=>{assert(Math.abs(v-e)<=t,m+': '+v.toFixed(2)+' x '+e)},one=n=>all.map((_,i)=>i===ix(n)?1:0),vs=(a,b)=>100*E.versus(ix(a),one(b)),pc=r=>r.reduce((s,x,i)=>s+x*E.count[i],0)/13.26
+for(const [a,b,v] of [['KK','QQ',82],['AKo','AQo',74],['AKo','87s',59],['A5o','KQo',58],['88','AKo',55]])is(vs(a,b),v,a+b,.6)
+for(const [h,v] of [['AKo',63],['AJo',55],['77',51],['A5o',40]])is(100*E.versus(ix(h),C.topPct(20,ord)),v,h+' vs 20%',.7)
+for(const [bb,...v] of [[5,16,33,41,72],[10,9,25,33,59],[15,6,18,27,46]]){const g=E.solve({stacks:Array(9).fill(bb),ante:0,mode:'chip',payouts:[1]},120).games;[0,5,6,7].forEach((p,i)=>is(pc(g[p].shove),v[i],bb+'BB pos'+p))}
+is(E.icm([20,10,10,0],[50,30,20])[0],38.33,'dobrar',.01);is(2500/(25+13.33),65,'65%',.3)
+let r=E.solve({stacks:[13.5,12,15.5,4],ante:0,mode:'icm',payouts:[50,30,20]},300),g=r.games[1],eq=h=>{const [l,,w]=g.out[0];return 100*(g.callEV[0][ix(h)]-l)/(w-l)};is(pc(g.shove),25,'BTN');is(g.need[0],60,'precisa');for(const [h,v] of [['KQs',48],['77',55],['AJo',57],['TT',63],['AKo',63]])is(eq(h),v,h,.7)
+r=E.solve({stacks:[12,12,12,4],ante:0,mode:'icm',payouts:[50,30,20]},300);is(pc(r.games[1].call[1]),29,'curto paga');for(const h of ['22','A2o','A2s'])assert(r.games[1].call[1][ix(h)]>.9)
+r=E.solve({stacks:[10,10],ante:0,mode:'chip',payouts:[1]},300);is(pc(r.games[0].shove),58,'HU');is(pc(r.games[0].call[0]),37,'HU call')
+const S={stacks:[12,8,15,5],ante:'bb',mode:'icm',payouts:[50,30,20]};r=E.solve(S,300);is(pc(r.games[1].shove),27,'ajuste antes');const o=r.games[1].callEV[1].map((x,i)=>[x-r.games[1].callFold[1][i],i]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);is(pc(E.solve({...S,locks:{'1-3':C.topPct(70,o)}},300).games[1].shove),17,'ajuste depois')
+r=E.solve({stacks:[5,12,12,2],ante:0,mode:'icm',payouts:[50,30,20]},300);const q=r.games[1];assert(q.callEV[0][ix('AJo')]<q.callFold[0][ix('AJo')],'AJo na bolha com um de 2 BB')
+is(100*C.ev.outs(9,2),35,'flush',.1);is(100*C.ev.outs(9,1),19.6,'river',.1);is(100*C.ev.need(5,10+5),25,'meio pote (pote 10, aposta 5)');
+// Aulas de pré e pós-flop contra os dados do app
+const P=JSON.parse(fs.readFileSync(path.join(F,'dados/preflop.json'),'utf8')),o50=P[50].open,al=k=>S=>100-pc(P[S].resp[k].s[0]);[[25,12,17,24,32],[50,10,16,26,38]].forEach(([S,...v])=>[0,3,5,6].forEach((i,k)=>is(pc(P[S].open[i].r),v[k],'abre '+S+' '+i,.6)))
+assert([0,3,5,6].every(i=>o50[i].r[ix('KQo')]===1));assert(o50[0].r[ix('ATo')]===0&&o50[3].r[ix('ATo')]===1&&o50[5].r[ix('K9o')]===0&&o50[6].r[ix('K9o')]===1);is(P[25].open[0].size,2,'raise 25',0);is(o50[0].size,2.5,'raise 50',0)
+is(al('0-8')(25),45,'BB x UTG 25',.6);is(al('6-8')(25),71,'BB x BTN 25',.6);is(al('0-8')(50),21,'BB x UTG 50',.6);is(al('6-8')(50),51,'BB x BTN 50',.6);is(100-al('0-6')(50),93,'BTN x UTG',.6);assert(P[50].resp['0-6'].s[0][ix('AJo')]>.95);is(100*E.versus(ix('AJo'),o50[0].r),45,'AJo x UTG',.6)
+is(100/4.5,22,'preço 2 BB',.5);is(150/5.5,27,'preço 2,5 BB',.5);is(100*E.versus(ix('K9o'),P[25].open[6].r),44,'K9o x BTN',.6);is(100*E.versus(ix('K9o'),P[25].open[0].r),34,'K9o x UTG',.6);assert(P[25].resp['6-8'].s[1][ix('K9o')]>.9&&P[25].resp['0-8'].s[0][ix('K9o')]>.9)
+for(const [b,v] of [[1/3,20],[2/3,29],[3/4,30],[1,33],[1/2,25]])is(100*b/(1+2*b),v,'preço '+b,.6);is(100/1.75,57,'defesa 3/4',.2);is(100/(4/3),75,'defesa 1/3',.01)
+const lib=JSON.parse(fs.readFileSync(path.join(F,'dados/posflop.json'),'utf8')),nc=c=>4*'23456789TJQKA'.indexOf(c[0])+'cdhs'.indexOf(c[1])
+const flop=m=>{const z=require('zlib').inflateRawSync(Buffer.from(lib.find(x=>x[0].join()==='3,8,50,'+m)[1],'base64')),L=z.readUInt32LE(0),h=JSON.parse(z.subarray(4,4+L));let p=4+L;const take=n=>z.subarray(p,p+=n),w=h.p.map(c=>take(c.length))
+ for(const [k,j,a] of h.n){const N=h.p[j].length,eq=take(N),s=a.map(()=>take(N));take(N*a.length);if(j!==1||k!=='0'&&k!=='')continue;const at=(x,y)=>{x=nc(x);y=nc(y);if(x>y)[x,y]=[y,x];return h.p[j].indexOf(x*(101-x)/2+y-1)};let t=0,n=0;w[j].forEach((x,i)=>{t+=x*s[0][i]/200;n+=x});return {aposta:100-100*t/n,mao:(x,y)=>({aposta:100-s[0][at(x,y)]/2,eq:eq[at(x,y)]/2})}}}
+is(flop('Kh Th 5c').aposta,98,'KT5',1.2);const a72=flop('As 7d 2c');is(a72.aposta,63,'A72',1.2);is(flop('8d 5c 4d').aposta,35,'854',1.2);assert(a72.mao('Ah','Kh').aposta>99);is(a72.mao('Qh','Jh').aposta,86,'QJs',1.5);is(a72.mao('Ks','Kh').eq,74,'KK',1);is(100-a72.mao('Ks','Kh').aposta,95,'KK check',1.5);console.log('aulas OK')

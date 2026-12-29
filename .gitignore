@@ -1,0 +1,14 @@
+# Gerado por fonte/montar-app.sh
+Poker Lab.app/
+# Cópias antigas
+anteriores/
+# Compilação do solver
+target/
+# Históricos de mãos: dados pessoais, ficam só no computador
+historicos/
+HH*.txt
+TS*.txt
+# Backups de progresso
+*backup*.json
+.DS_Store
+.env*

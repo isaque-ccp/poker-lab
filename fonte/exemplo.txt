@@ -1,0 +1,244 @@
+PokerStars Hand #900000001: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VI (100/200) - 2026/12/20 20:11:00 ET
+Table '800000001 1' 9-max Seat #3 is the button
+Seat 1: V1 (3200 in chips)
+Seat 3: Hero (2600 in chips)
+Seat 6: V2 (4200 in chips)
+Seat 8: V3 (1500 in chips)
+Seat 9: V4 (2000 in chips)
+V1: posts the ante 25
+Hero: posts the ante 25
+V2: posts the ante 25
+V3: posts the ante 25
+V4: posts the ante 25
+V2: posts small blind 100
+V3: posts big blind 200
+*** HOLE CARDS ***
+Dealt to Hero [Kh 9h]
+V4: folds
+V1: folds
+Hero: folds
+V2: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000002: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VI (100/200) - 2026/12/20 20:12:00 ET
+Table '800000001 1' 9-max Seat #1 is the button
+Seat 1: V1 (3200 in chips)
+Seat 3: Hero (2600 in chips)
+Seat 6: V2 (4200 in chips)
+Seat 8: V3 (1500 in chips)
+Seat 9: V4 (2000 in chips)
+V1: posts the ante 25
+Hero: posts the ante 25
+V2: posts the ante 25
+V3: posts the ante 25
+V4: posts the ante 25
+Hero: posts small blind 100
+V2: posts big blind 200
+*** HOLE CARDS ***
+Dealt to Hero [Ad 5c]
+V3: folds
+V4: folds
+V1: raises 2975 to 3175 and is all-in
+Hero: calls 2475 and is all-in
+V2: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000003: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VII (150/300) - 2026/12/20 20:13:00 ET
+Table '800000001 1' 9-max Seat #3 is the button
+Seat 1: V1 (4300 in chips)
+Seat 3: Hero (3100 in chips)
+Seat 6: V2 (4700 in chips)
+Seat 8: V3 (1400 in chips)
+V1: posts the ante 25
+Hero: posts the ante 25
+V2: posts the ante 25
+V3: posts the ante 25
+V2: posts small blind 150
+V3: posts big blind 300
+*** HOLE CARDS ***
+Dealt to Hero [Kc Td]
+V1: folds
+Hero: raises 2775 to 3075 and is all-in
+V2: folds
+V3: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000004: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VII (150/300) - 2026/12/20 20:14:00 ET
+Table '800000001 1' 9-max Seat #6 is the button
+Seat 1: V1 (4300 in chips)
+Seat 3: Hero (3100 in chips)
+Seat 6: V2 (4700 in chips)
+Seat 8: V3 (1400 in chips)
+V1: posts the ante 25
+Hero: posts the ante 25
+V2: posts the ante 25
+V3: posts the ante 25
+V3: posts small blind 150
+V1: posts big blind 300
+*** HOLE CARDS ***
+Dealt to Hero [7s 2d]
+Hero: folds
+V2: folds
+V3: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000005: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VII (150/300) - 2026/12/20 20:15:00 ET
+Table '800000001 1' 9-max Seat #8 is the button
+Seat 1: V1 (4300 in chips)
+Seat 3: Hero (3100 in chips)
+Seat 6: V2 (4700 in chips)
+Seat 8: V3 (1400 in chips)
+V1: posts the ante 25
+Hero: posts the ante 25
+V2: posts the ante 25
+V3: posts the ante 25
+V1: posts small blind 150
+Hero: posts big blind 300
+*** HOLE CARDS ***
+Dealt to Hero [Ac Js]
+V2: raises 4375 to 4675 and is all-in
+V3: folds
+V1: folds
+Hero: calls 2775 and is all-in
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000006: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VII (150/300) - 2026/12/20 20:16:00 ET
+Table '800000001 1' 9-max Seat #1 is the button
+Seat 1: V1 (4300 in chips)
+Seat 3: Hero (3100 in chips)
+Seat 6: V2 (4700 in chips)
+Seat 8: V3 (1400 in chips)
+V1: posts the ante 25
+Hero: posts the ante 25
+V2: posts the ante 25
+V3: posts the ante 25
+Hero: posts small blind 150
+V2: posts big blind 300
+*** HOLE CARDS ***
+Dealt to Hero [Qh 8d]
+V3: folds
+V1: folds
+Hero: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000007: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VIII (200/400) - 2026/12/20 20:17:00 ET
+Table '800000001 1' 9-max Seat #3 is the button
+Seat 1: V1 (5600 in chips)
+Seat 3: Hero (4300 in chips)
+Seat 6: V2 (3600 in chips)
+V1: posts the ante 50
+Hero: posts the ante 50
+V2: posts the ante 50
+V2: posts small blind 200
+V1: posts big blind 400
+*** HOLE CARDS ***
+Dealt to Hero [Ah 4h]
+Hero: folds
+V2: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000008: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VIII (200/400) - 2026/12/20 20:18:00 ET
+Table '800000001 1' 9-max Seat #6 is the button
+Seat 1: V1 (5600 in chips)
+Seat 3: Hero (4300 in chips)
+Seat 6: V2 (3600 in chips)
+V1: posts the ante 50
+Hero: posts the ante 50
+V2: posts the ante 50
+V1: posts small blind 200
+Hero: posts big blind 400
+*** HOLE CARDS ***
+Dealt to Hero [Kd Qs]
+V2: raises 3150 to 3550 and is all-in
+V1: folds
+Hero: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000009: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VIII (200/400) - 2026/12/20 20:19:00 ET
+Table '800000001 1' 9-max Seat #3 is the button
+Seat 1: V1 (5600 in chips)
+Seat 3: Hero (4300 in chips)
+Seat 6: V2 (3600 in chips)
+V1: posts the ante 50
+Hero: posts the ante 50
+V2: posts the ante 50
+V2: posts small blind 200
+V1: posts big blind 400
+*** HOLE CARDS ***
+Dealt to Hero [9c 9d]
+Hero: raises 3850 to 4250 and is all-in
+V2: folds
+V1: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000010: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level IX (300/600) - 2026/12/20 20:20:00 ET
+Table '800000001 1' 9-max Seat #3 is the button
+Seat 1: V1 (7400 in chips)
+Seat 3: Hero (6100 in chips)
+V1: posts the ante 75
+Hero: posts the ante 75
+Hero: posts small blind 300
+V1: posts big blind 600
+*** HOLE CARDS ***
+Dealt to Hero [Tc 6c]
+Hero: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000011: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level IX (300/600) - 2026/12/20 20:21:00 ET
+Table '800000001 1' 9-max Seat #1 is the button
+Seat 1: V1 (7400 in chips)
+Seat 3: Hero (6100 in chips)
+V1: posts the ante 75
+Hero: posts the ante 75
+V1: posts small blind 300
+Hero: posts big blind 600
+*** HOLE CARDS ***
+Dealt to Hero [Kh 6d]
+V1: raises 6725 to 7325 and is all-in
+Hero: folds
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+
+PokerStars Hand #900000012: Tournament #800000001, $4.50+$0.50 USD Hold'em No Limit - Level VII (150/300) - 2026/12/20 20:22:00 ET
+Table '800000001 1' 9-max Seat #3 is the button
+Seat 1: V1 (4300 in chips)
+Seat 3: Hero (3100 in chips)
+Seat 6: V2 (4700 in chips)
+Seat 8: V3 (1400 in chips)
+V1: posts the ante 25
+Hero: posts the ante 25
+V2: posts the ante 25
+V3: posts the ante 25
+V2: posts small blind 150
+V3: posts big blind 300
+*** HOLE CARDS ***
+Dealt to Hero [Qs Js]
+V1: calls 300
+Hero: folds
+V2: folds
+V3: checks
+*** SUMMARY ***
+Total pot 0 | Rake 0
+
+

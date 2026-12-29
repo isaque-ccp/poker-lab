@@ -1,0 +1,38 @@
+// Treino de matemática: contas geradas na hora e corrigidas pelo mesmo núcleo das calculadoras.
+const mathKinds={eq:'Quanto eu venço?',odds:'Quanto preciso para pagar?',flop:'All-in no flop ou turn',outs:'Outs',bluff:'Blefe precisa funcionar quanto?'}
+let mstats=store.get('matematica',{}),mq=null,mseq=0,mpick=null,monly=''
+const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1))
+function mathChoices(v,gap,lo=1,hi=99){const s=new Set([v]);let k=0;const first=rint(0,3);while(s.size<4&&k<40){const x=v+(k-first)*gap;if(x>=lo&&x<=hi)s.add(x);k++}k=1;while(s.size<4){for(const x of [v-k*gap,v+k*gap])if(s.size<4&&x>=lo&&x<=hi)s.add(x);k++}return [...s].sort((a,b)=>a-b)}
+function pickMath(){if(monly)return monly;const ks=Object.keys(mathKinds),w=ks.map(k=>{const l=mstats[k]?.last||[];return .25+(l.length?1-l.reduce((a,b)=>a+b,0)/l.length:.6)});let x=Math.random()*w.reduce((a,b)=>a+b,0);return ks.find((_,i)=>(x-=w[i])<=0)||ks[0]}
+const whyEq=(h,wide)=>{const c=cells[h];if(c.l===c.h)return c.l<5?'Par alto domina os pares menores e fica à frente de duas cartas altas.':'Par pequeno ou médio é um cara ou coroa contra duas cartas maiores e perde feio para pares maiores.';if(c.l===0)return c.h<4?'Ás com kicker alto raramente está dominado.':wide?'Ás fraco ganha das mãos sem ás, mas sofre contra ases melhores e pares.':'Contra um range forte, o ás fraco costuma estar dominado.';return c.h<=4?'Duas cartas altas vencem bem ranges largos, mas perdem para pares e ases.':'Sem cartas altas, esta mão quase sempre começa atrás.'}
+async function makeMath(kind=pickMath()){
+ if(kind==='eq'){localEngine??=createEngine(eqRaw);const top=pickOne([8,12,16,20,25,30,40,50]),good=strongOrder().slice(0,95),h=pickOne(good),r=calc.topPct(top,strongOrder()),v=Math.round(100*localEngine.versus(h,r)),c=cells[h],s=rint(0,3),t=c.s?s:(s+rint(1,3))%4
+  return {kind,cards:[ranks[c.l]+suitKeys[s],ranks[c.h]+suitKeys[t]],q:`Ele deu all-in com as ${top}% melhores mãos. Quanto ${c.name} vence?`,opts:mathChoices(v,8).map(x=>x+'%'),a:v+'%',why:`${c.name} vence <b>${v}%</b> contra esse range. ${whyEq(h,top>=30)}`,extra:'Range dele: '+calc.formatRange(r)}}
+ if(kind==='odds'){const pot=rint(3,24),call=rint(2,Math.max(3,Math.round(pot*.9))),v=Math.round(100*call/(pot+call));return {kind,q:`O pote tem ${pot} BB, já contando a aposta dele. Faltam ${call} BB para pagar. Quanto você precisa vencer?`,opts:mathChoices(v,7).map(x=>x+'%'),a:v+'%',why:`${call} ÷ (${pot} + ${call}) = <b>${v}%</b>. Divida o que falta pagar pelo pote final.`}}
+ if(kind==='outs'){const n=pickOne([2,4,5,6,8,9,12,15]),two=Math.random()<.5,v=Math.round(100*calc.ev.outs(n,two?2:1));return {kind,q:`Você tem ${n} outs e ${two?'vai ver turn e river':'falta só o river'}. Qual a chance de acertar?`,opts:mathChoices(v,6).map(x=>x+'%'),a:v+'%',why:`Conta exata: <b>${v}%</b>. Atalho de mesa: ${n} × ${two?4:2} = ${n*(two?4:2)}%.`}}
+ if(kind==='bluff'){const pot=rint(4,24),bet=Math.max(1,Math.round(pot*pickOne([.33,.5,.67,.75,1,1.5]))),v=Math.round(100*calc.ev.bluff(pot,bet));return {kind,q:`O pote tem ${pot} BB e você aposta ${bet} BB sem nada na mão. Quantas vezes ele precisa desistir para empatar?`,opts:mathChoices(v,8).map(x=>x+'%'),a:v+'%',why:`${bet} ÷ (${pot} + ${bet}) = <b>${v}%</b>. É o que você arrisca dividido pelo pote final.`}}
+ for(let go=0;;go++){
+  const d=[...deck],take=()=>d.splice(Math.floor(Math.random()*d.length),1)[0],hand=[take(),take()],board=Array.from({length:pickOne([3,4])},take),top=pickOne([15,25,35]),range=calc.topPct(top,strongOrder()).map(x=>x>=.5?1:0),r=await equityJob({a:{hand},b:{range},board,samples:150000});if(!r)continue
+  const need=pickOne([.25,.3,.33,.36,.4]),pot=rint(8,20),call=Math.max(2,Math.round(need*pot/(1-need))),nd=call/(pot+call),gap=r.eq-nd
+  if((Math.abs(gap)<.04||Math.abs(gap)>.25||r.eq<.12)&&go<25)continue
+  return {kind:'flop',cards:hand,board,q:`Ele tem uma das ${top}% melhores mãos e deu all-in. O pote tem ${pot} BB com a aposta, e faltam ${call} BB. Você paga?`,opts:['Fold','Call'],a:gap>0?'Call':'Fold',why:`Você precisa de ${call} ÷ (${pot} + ${call}) = <b>${num(100*nd,0)}%</b> e vence <b>${num(100*r.eq,0)}%</b> contra esse range. ${gap>0?'Sobra, então é call.':'Falta, então é fold.'}`,extra:'Conta em fichas, sem ICM. Considera que ele daria all-in com qualquer mão desse range.'}
+ }
+}
+async function newMath(){const id=++mseq;mpick=null;mq=null;const q=await makeMath();if(id!==mseq)return;mq=q;if(page===3&&drillTab===1)drawMath()}
+function drawMath(){
+ const q=mq,done=mpick!=null,all=Object.values(mstats).reduce((a,x)=>({n:a.n+x.n,ok:a.ok+x.ok}),{n:0,ok:0})
+ main.innerHTML=trainerTabs()+`<div class="row wrap"><h1>Matemática</h1><div class="stat"><span><b>${all.n}</b>contas</span><span><b>${all.n?num(100*all.ok/all.n,0):0}%</b>acertos</span></div></div>
+ <section class="labbar" style="grid-template-columns:1fr"><label><small>Tipo de conta</small><select onchange="monly=this.value;newMath()"><option value="">Misturado, com mais peso no que você erra</option>${Object.entries(mathKinds).map(([k,t])=>`<option value="${k}" ${monly===k?'selected':''}>${t}</option>`).join('')}</select></label></section>
+ ${q?`<section class="quiz"><div class="tag">${mathKinds[q.kind].toUpperCase()}</div>${q.cards?`<div class="hands"><div><small>Suas cartas</small>${cards(q.cards)}</div>${q.board?`<div><small>Mesa</small>${cards(q.board)}</div>`:''}</div>`:''}<p class="ask2">${q.q}</p><div class="opts">${q.opts.map((o,i)=>`<button class="${done?o===q.a?'right':i===mpick?'wrong':'':''}" ${done?'disabled':''} onclick="answerMath(${i})">${o}</button>`).join('')}</div>${done?`<div aria-live="polite"><h2 class="${q.opts[mpick]===q.a?'green':''}" style="margin-top:16px">${q.opts[mpick]===q.a?'Certo!':'A resposta é '+q.a+'.'}</h2><p style="margin-top:6px">${q.why}</p>${q.extra?`<small style="display:block;margin-top:8px">${q.extra}</small>`:''}<button class="primary" style="margin-top:14px" onclick="newMath()">Próxima conta</button></div>`:''}</section>`:'<section><p>Preparando uma conta…</p></section>'}
+ <section><h2>Seu desempenho</h2><div class="weak">${Object.entries(mathKinds).map(([k,t])=>{const s=mstats[k];return `<span>${t}</span><span class="share"><i style="width:${s?Math.max(2,100*s.ok/s.n):2}px"></i><b>${s?num(100*s.ok/s.n,0)+'%':'–'}</b></span><small>${s?s.n+(s.n===1?' conta':' contas'):'sem contas'}</small>`}).join('')}</div></section>`
+}
+function answerMath(i){if(mpick!=null||!mq)return;mpick=i;const ok=mq.opts[i]===mq.a,s=mstats[mq.kind]??={n:0,ok:0,last:[]};s.n++;s.ok+=ok?1:0;s.last.push(ok?1:0);if(s.last.length>20)s.last.shift();store.set('matematica',mstats);logDay(ok);drawMath()}
+// Atalhos: F desiste, A paga ou dá all-in, H pede ajuda, 1–4 responde, Enter avança.
+addEventListener('keydown',e=>{
+ if(page!==3||e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test(document.activeElement?.tagName||''))return;const k=e.key.toLowerCase()
+ if(drillTab===0&&spot){if(answered==null){if(k==='f')answerDrill(false);else if(k==='a')answerDrill(true);else if(k==='h'&&!spot.hint)showHint();else return}else if(k==='enter')newDrill();else return}
+ else if(drillTab===1&&mq){if(mpick==null&&+k>=1&&+k<=mq.opts.length)answerMath(+k-1);else if(mpick!=null&&k==='enter')newMath();else return}
+ else if(drillTab===2&&pq){if(ppick==null&&+k>=1&&+k<=preTable(pq).acts.length)answerPre(+k-1);else if(ppick!=null&&k==='enter')newPre();else return}
+ else if(drillTab===3&&oh){if(oh.ans&&k==='enter')goPost();else if(oh.end&&k==='enter')newPost();else if(!oh.ans&&oh.node&&+k>=1&&+k<=oh.node.a.length)answerPost(+k-1);else return}else return
+ e.preventDefault()
+})
