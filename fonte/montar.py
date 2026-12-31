@@ -14,6 +14,7 @@ html=f"""<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="vie
 <script id="eqdata" type="text/plain">{eq}</script>
 <script id="wasmdata" type="text/plain">{wasm}</script>
 <script id="predata" type="application/json">{r("dados/preflop.json")}</script>
+<script id="caldata" type="application/json">{r("dados/calibracao.json")}</script>
 <script id="posdata" type="application/json">{r("dados/posflop.json")}</script>
 <script>
 {js}

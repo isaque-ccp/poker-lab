@@ -32,6 +32,9 @@ if(name==='drill'){await ev('show(3)');const seen={};for(let i=0;i<8;i++){await 
  await ev('drillTab=1;show(3)');await shot('drill2')}
 if(name==='rev'){const fin='review.info&&review.done===review.spots.length';await ev('show(5)');await shot('rev0')
  await ev("importTexts(['oi'])");console.log(await ev('review.msg'));await ev("importTexts([demoHH],true)");await until(fin);await sleep(200);console.log(await ev("JSON.stringify(review.spots.map(s=>[s.cards.join(''),s.stacks.length,s.go,+s.diff.toFixed(2)]))"));await shot('rev1')
+ // Raise pequeno, limp e call do exemplo recebem nota, na lista e no mão a mão
+ const pl=await ev("review.spots.filter(s=>s.go==null).map(s=>({id:s.id,what:s.what,alt:s.alt,grade:playGrade(s),loss:lossOf(s),v:verdictOf(s)}))");assert.deepEqual(pl.map(x=>x.what),['raise','limp','call']);assert(pl.every(x=>Number.isFinite(x.alt)));assert(pl[0].v==='bad'&&pl[0].loss>0);assert.equal(pl[2].v,'ok')
+ for(const x of pl){await ev(`replayHand('${x.id}')`);await until("document.querySelector('#ansgrid')");const t=await ev("document.querySelector('#answer').innerText");assert(/Contra dar fold/.test(t)&&!/ainda não é avaliad|NaN|undefined/.test(t),t.slice(0,300));if(x.what==='raise')assert(/O melhor era fold/.test(t))}
  assert.equal(await ev('localStorage.pokerlab_revisor??null'),null)}
 if(name==='revfile'){const fin='review.info&&review.done===review.spots.filter(phaseSizesOk).length';await ev('show(5)')
  const {root}=await cmd('DOM.getDocument'),{nodeId}=await cmd('DOM.querySelector',{nodeId:root.nodeId,selector:'.filebtn input'});await cmd('DOM.setFileInputFiles',{nodeId,files:[...['31','28'].map(f=>require('path').join(process.env.HISTORICOS,f+'.txt'))]})
