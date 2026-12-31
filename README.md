@@ -6,6 +6,7 @@ App pessoal para estudar poker (No-Limit Hold'em, Sit & Go e MTT). Funciona offl
 - **Ranges:** push/fold, pré-flop por posição e flops resolvidos
 - **Revisor:** importa históricos do PokerStars e aponta as decisões que custaram mais
 - **Calculadoras, Matemática e Academia:** EV, equity, ICM e aulas curtas
+- **Perguntar ao Claude:** copia a decisão aberta, com os números já calculados, para você colar em uma conversa no Claude. O app não envia nada
 
 Use só para estudar, fora das mesas.
 
