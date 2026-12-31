@@ -161,7 +161,7 @@ const minis=cs=>'<span class="mini">'+cs.map(c=>`<i style="color:${suitColor(c)}
 const parseCards=t=>{const o=[];for(const m of t.replace(/10/g,'T').replace(/[♠♥♦♣]/g,c=>suitKeys[suits.indexOf(c)]).matchAll(/([2-9tjqka])\s*([shdc])/gi)){const c=m[1].toUpperCase()+m[2].toLowerCase();if(!o.includes(c))o.push(c)}return o}
 const tabs=(list,cur,fn)=>`<div class="group wrap" style="gap:4px;margin-bottom:14px">${list.map((t,i)=>`<button class="${i===cur?'on':''}" ${i===cur?'aria-current="true"':''} onclick="${fn}(${i})">${t}</button>`).join('')}</div>`
 let page=0
-function show(i){page=i;main.scrollTop=0;scrollTo(0,0);$('nav').innerHTML=navOrder.map(k=>`<button class="${i===k?'on':''}" ${i===k?'aria-current="page"':''} onclick="show(${k})">${names[k]}</button>`).join('');[home,icmLab,rangesPage,trainerHub,calcPage,reviewer,academy][i]();main.insertAdjacentHTML('beforeend',`<footer><span>${i===1||i===5||i===3&&!drillTab?'Push/fold calculado · No máximo um call por mão':'Tudo fica salvo neste computador'}</span><span>♠ &nbsp; Poker Lab</span></footer>`);$('nav .on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+function show(i){if(i===5&&page!==5)setTimeout(syncFolder);page=i;main.scrollTop=0;scrollTo(0,0);$('nav').innerHTML=navOrder.map(k=>`<button class="${i===k?'on':''}" ${i===k?'aria-current="page"':''} onclick="show(${k})">${names[k]}</button>`).join('');[home,icmLab,rangesPage,trainerHub,calcPage,reviewer,academy][i]();main.insertAdjacentHTML('beforeend',`<footer><span>${i===1||i===5||i===3&&!drillTab?'Push/fold calculado · No máximo um call por mão':'Tudo fica salvo neste computador'}</span><span>♠ &nbsp; Poker Lab</span></footer>`);$('nav .on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 // Diário de estudo: decisões de treino por dia, na data local.
 const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
 const study=Object.assign({done:{},notes:[],days:{},goal:30},store.get('estudo',{})),saveStudy=()=>store.set('estudo',study)
@@ -661,7 +661,8 @@ const payOf=s=>review.pay==='auto'?s.auto:review.pay,lossOf=s=>s.diff==null||s.g
 const kindOf=s=>(s.p===s.me?0:2)+(s.go?1:0),phaseFor=s=>phaseOf(s.stacks.length,{paid:parsePay(payOf(s)).length})
 const saveReview=()=>{if(review.demo)return;try{localStorage.pokerlab_revisor=JSON.stringify({v:2,seen:review.seen,spots:review.spots,info:review.info,pay:review.pay,limit:review.limit})}catch{}}
 function rebuild(hands){const ids=new Set(hands.map(h=>h.id)),skips={},old=review.spots.filter(s=>!ids.has(s.id)),fresh=[];for(const h of hands){const d=decide(h,review.limit);fresh.push(...d.spots);if(d.skip)skips[d.skip]=(skips[d.skip]||0)+1}review.spots=[...old,...fresh];if(review.info)review.info.skips=skips}
-async function readFile(f){const b=new Uint8Array(await f.arrayBuffer());if(b[0]===255&&b[1]===254)return new TextDecoder('utf-16le').decode(b);try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}}
+const readFile=async f=>decodeHistory(new Uint8Array(await f.arrayBuffer()))
+function decodeHistory(b){if(b[0]===255&&b[1]===254)return new TextDecoder('utf-16le').decode(b);try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}}
 async function importFiles(files){try{const t=await Promise.all([...files].filter(f=>f.size<5e7).map(readFile));if(t.length)importTexts(t)}catch{review.msg='Não consegui ler um dos arquivos. Confira se ele ainda está na pasta e tente de novo.';paintReview()}}
 function importTexts(texts,demo=false){
  const r=readStars(texts,review.limit);review.msg=''
@@ -699,11 +700,11 @@ function reviewer(){
  // Cálculo interrompido ou dados de uma versão anterior: retoma uma vez por abertura do app.
  if(!resumed&&!review.run&&review.spots.some(s=>s.diff==null&&phaseSizesOk(s))){resumed=true;setTimeout(()=>evaluate(false))}
  if(revTab)return revTab===1?replayPage():statsPage()
- main.innerHTML=tabs(revTabs,0,'setRev')+`<div class="row wrap"><h1>Revisor de SNG</h1><small>Os arquivos são lidos só neste Mac</small></div><p class="sub">Importe seu histórico do PokerStars e veja quais decisões de push/fold custaram mais.</p>
+ main.innerHTML=tabs(revTabs,0,'setRev')+`<div class="row wrap"><h1>Revisor de SNG</h1><small>Os arquivos são lidos só neste Mac</small></div><p class="sub">Importe seu histórico do PokerStars e veja quais decisões de push/fold custaram mais.</p>${folderBox()}
  <section id="drop" class="drop"><div class="group wrap" style="justify-content:center"><label class="filebtn primary">Escolher arquivos<input type="file" multiple accept=".txt,text/plain" onchange="importFiles(this.files);this.value=''"></label><button onclick="$('#paste').hidden=!$('#paste').hidden">Colar texto</button><button onclick="importTexts([demoHH],true)">Ver com um exemplo</button>${review.seen.length?'<button onclick="clearHands()">Apagar mãos importadas</button>':''}</div><small>Ou arraste os arquivos .txt para cá.</small><div id="paste" hidden><textarea class="txt" rows="6" aria-label="Histórico de mãos" placeholder="PokerStars Hand #…"></textarea><button onclick="importTexts([$('#paste textarea').value])">Analisar texto</button></div><details><summary>Onde encontro meu histórico?</summary><p>No PokerStars, abra as configurações de histórico de mãos, ative a opção de salvar no computador e escolha inglês como idioma do histórico. A mesma tela mostra a pasta dos arquivos. Só entram as mãos jogadas depois de ativar.</p></details></section>
  <div class="labbar" style="grid-template-columns:2fr 1fr;padding:0"><label><small>Prêmios</small><select onchange="review.pay=this.value;evaluate()">${reviewPays.map(([v,t])=>`<option value="${v}" ${v===review.pay?'selected':''}>${t}</option>`).join('')}</select></label><label><small>Avaliar até</small><select onchange="setLimit(+this.value)">${[10,12,15,20,25].map(v=>`<option value="${v}" ${v===review.limit?'selected':''}>${v} BB efetivos</option>`).join('')}</select></label></div>
  <div id="rev" aria-live="polite"></div>`
- const d=$('#drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');importFiles(e.dataTransfer.files)}
+ paintFolder();const d=$('#drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');importFiles(e.dataTransfer.files)}
  paintReview()
 }
 function setLimit(v){review.limit=v;rebuild(pool());evaluate()}
@@ -740,6 +741,35 @@ function statsPage(){
  main.innerHTML=tabs(revTabs,2,'setRev')+`<h1>Estatísticas</h1>${review.demo?'<div class="note">Exemplo fictício.</div>':''}<section><div class="stat wrap"><span><b>${s.all.n}</b>mãos com decisão</span><span><b>${p(s.all.vpip,s.all.n)}</b>VPIP</span><span><b>${p(s.all.pfr,s.all.n)}</b>PFR</span><span><b>${p(s.all.tb,s.all.tbo)}</b>3-bet</span><span><b>${p(s.all.limp,s.all.n)}</b>limp</span></div>${s.all.n<300?'<div class="note">Com menos de 300 mãos, estes números ainda variam muito.</div>':''}</section>
  <section><h2>Por posição</h2><div class="tbl"><table>${head}<tbody>${po.map(k=>row(k,s.pos[k])).join('')}</tbody></table></div></section><section><h2>Por stack efetivo</h2><div class="tbl"><table>${head}<tbody>${dp.map(k=>row(k,s.depth[k])).join('')}</tbody></table></div></section><p class="fine">VPIP: mãos em que você colocou fichas por vontade própria. PFR: mãos com raise antes do flop. 3-bet: aumentos quando havia exatamente um raise antes. EP são as primeiras posições.</p>`
 }
+
+// Pasta do PokerStars: no app de Mac, o Revisor importa sozinho os torneios novos. No navegador esta parte não aparece.
+const folder={on:()=>!!window.webkit?.messageHandlers?.historicos,busy:false,msg:''},folderCall=m=>window.webkit.messageHandlers.historicos.postMessage(m)
+const FOLDER_REST=600,FOLDER_HANDS=2000
+// O app é para estudar fora das mesas: um torneio só entra depois que você sai dele ou após 10 minutos sem mãos novas.
+function heroDone(t){const h=t.match(/^Dealt to (.+) \[\w\w \w\w\]/m)?.[1];return !!h&&t.split(/\r?\n/).some(l=>l.startsWith(h+' finished the tournament')||l.startsWith(h+' wins the tournament'))}
+const plural=(n,a,b)=>n+' '+(n===1?a:b)
+async function syncFolder(ask=false){
+ if(!folder.on()||folder.busy)return;folder.busy=true;folder.msg='Lendo a pasta…';paintFolder()
+ try{
+  const files=await folderCall({op:'lista'});if(!files){folder.msg='Não encontrei a pasta do PokerStars. Ative o histórico de mãos nas configurações do PokerStars.';return}
+  const marks=ask&&!review.seen.length?{}:store.get('pasta',{}),seen=new Set(review.demo?store.get('revisor',{}).seen||[]:review.seen),texts=[];let hands=0,wait=0,other=0,fail=0,tours=0
+  for(const f of files.filter(f=>marks[f.nome]!==f.marca).sort((a,b)=>a.idade-b.idade)){
+   if(hands>=FOLDER_HANDS){marks[f.nome]=f.marca;continue}
+   const b=await folderCall({op:'ler',nome:f.nome});if(b==null){fail++;continue}
+   const t=decodeHistory(Uint8Array.from(atob(b),c=>c.charCodeAt(0))),ids=[...t.matchAll(/^\uFEFF?PokerStars (?:Hand|Game) #(\d+): *(?:Zoom )?Tournament #/gm)].map(m=>m[1])
+   if(ids.length&&f.idade<FOLDER_REST&&!heroDone(t)){wait++;continue}
+   marks[f.nome]=f.marca;if(!ids.length){if(!/PokerStars (?:Hand|Game) #/.test(t))other++;continue}
+   if(ids.some(id=>!seen.has(id))){texts.push(t);hands+=ids.length;tours++}
+  }
+  if(texts.length){importTexts(texts);saveReview();if(page===5&&revTab)replayPage2()}
+  store.set('pasta',marks)
+  folder.msg=[tours?plural(tours,'torneio novo importado','torneios novos importados')+'.':files.length?'Nenhum torneio novo.':'A pasta ainda está vazia.',wait?plural(wait,'torneio em andamento entra','torneios em andamento entram')+' quando terminar.':'',other?plural(other,'arquivo ficou','arquivos ficaram')+' de fora: deixe o histórico do PokerStars em inglês.':'',fail?plural(fail,'arquivo não pôde','arquivos não puderam')+' ser lido agora.':''].filter(Boolean).join(' ')
+ }catch{folder.msg='Não consegui ler a pasta do PokerStars. Escolha os arquivos abaixo.'}
+ finally{folder.busy=false;paintFolder()}
+}
+function paintFolder(){const e=$('#folder');if(e)e.innerHTML=`<div><h2>Pasta do PokerStars</h2><small role="status">${folder.msg||'Os torneios novos entram sozinhos quando você abre o Revisor.'}</small></div><button ${folder.busy?'disabled':''} onclick="syncFolder(true)">Ler agora</button>`}
+const folderBox=()=>folder.on()?'<section class="row wrap" id="folder"></section>':''
+addEventListener('focus',()=>{if(page===5&&!revTab)syncFolder()})
 
 // Mão a mão: lista do torneio, range certo em cada decisão pré-flop e a mesa para rever a mão.
 const topRangeOf=p=>calc.topPct(Math.max(1,Math.min(100,p)),strongOrder())

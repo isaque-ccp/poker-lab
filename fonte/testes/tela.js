@@ -1,5 +1,5 @@
 const {spawn}=require('child_process'),fs=require('fs'),assert=require('assert')
-const TMP=require('os').tmpdir()+'/pokerlab-testes';fs.mkdirSync(TMP,{recursive:true});const [,,name,W,OUT=TMP]=process.argv,port=9300+{lab:1,drill:2,mobile:3,rev:4,revfile:5,adapt:6,why:7,calc:8,ranges:9,math:10,academia:11,inicio:12,replay:13,torneio:14,pre:15,pos:16,flops:17,maospre:18,claude:19}[name]+(+W%100)*10
+const TMP=require('os').tmpdir()+'/pokerlab-testes';fs.mkdirSync(TMP,{recursive:true});const [,,name,W,OUT=TMP]=process.argv,port=9300+{lab:1,drill:2,mobile:3,rev:4,revfile:5,adapt:6,why:7,calc:8,ranges:9,math:10,academia:11,inicio:12,replay:13,torneio:14,pre:15,pos:16,flops:17,maospre:18,claude:19,pasta:20}[name]+(+W%100)*10
 const ch=spawn(process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+fs.mkdtempSync(TMP+'/prof-'+name),'--no-first-run','about:blank'],{stdio:'ignore'})
 const sleep=t=>new Promise(r=>setTimeout(r,t));setTimeout(()=>{console.log('TIMEOUT');ch.kill();process.exit(1)},110000)
 ;(async()=>{let tab;for(let i=0;i<60&&!tab;i++){await sleep(200);try{tab=(await(await fetch('http://127.0.0.1:'+port+'/json')).json()).find(t=>t.type==='page')}catch{}}
@@ -108,5 +108,19 @@ if(name==='claude'){
  await ev("(()=>{const h=pool().find(h=>h.line.some(a=>a[1]===h.me)&&!h.dead&&h.st.length>=4),x=JSON.parse(JSON.stringify(h));x.id='1';x.st=x.st.map(()=>50*x.bb);x.line=[[0,0,'r',2.5*x.bb,0]];for(let i=1;i<x.st.length;i++)x.line.push([0,i,'f',0,0]);x.me=x.st.length-1;review.demoHands.push(x);window.__i=pool().length-1})()");await ev('goHand(__i)');await until("document.querySelector('#ansgrid')");console.log(await ask('tabela de pré-flop',['Tabela do app mais próxima','Minha resposta: fold']))
  // Sem acesso à área de transferência, o texto aparece para copiar à mão
  await ev("document.execCommand=()=>false;Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true})");await clickOn('.ask-claude');assert(await ev("document.querySelector('.asked textarea').value.includes('Poker Lab')"));assert(await ev('document.documentElement.scrollWidth<=innerWidth'))}
+if(name==='pasta'){const fin='!folder.busy&&review.info&&review.done===review.spots.filter(phaseSizesOk).length'
+ assert.equal(await ev('folder.on()'),false);await ev('show(5)');assert.equal(await ev("document.querySelectorAll('#folder').length"),0);await ev('show(0)')
+ // Pasta simulada no lugar da ponte do app de Mac
+ await ev(`(()=>{const hh=(tid,base,n,fim='')=>demoHH.replaceAll('800000001',tid).replace(/#9000000(\\d\\d)/g,(_,x)=>'#'+base+x).split(/(?=PokerStars Hand #)/).filter(x=>/^PokerStars/.test(x)).slice(0,n).join('')+fim;window.hh=hh
+  window.F={'eu/a.txt':[hh('811','81000',12),9000],'eu/b.txt':[hh('822','82000',5),60],'eu/c.txt':[hh('833','83000',4,'\\nHero finished the tournament in 4th place\\n'),30],'eu/pt.txt':['Mão PokerStars nº 1',9000],'eu/cash.txt':["PokerStars Hand #5: Hold'em No Limit ($1/$2)",9000]};window.lidos=[]
+  const w=window.webkit??={};w.messageHandlers={historicos:{postMessage:async m=>{if(!window.F)return null;if(m.op==='lista')return Object.entries(F).map(([nome,[t,idade]])=>({nome,marca:t.length+'-1',idade}));lidos.push(m.nome);return btoa(String.fromCharCode(...new TextEncoder().encode(F[m.nome][0])))}}}})()`)
+ await ev('show(5)');await until(fin);assert.equal(await ev('myHands.length'),16);let m=await ev('folder.msg');console.log(m);assert(/^2 torneios novos importados/.test(m)&&/1 torneio em andamento entra quando terminar/.test(m)&&/1 arquivo ficou de fora/.test(m));await shot('pasta-'+W)
+ // Voltar ao Revisor lê de novo só o que mudou, e nada se repete
+ await ev('lidos.length=0;show(0);show(5)');await until(fin);assert.deepEqual(await ev('lidos'),['eu/b.txt']);assert.equal(await ev('myHands.length'),16)
+ await ev("F['eu/b.txt']=[hh('822','82000',7),700];window.dispatchEvent(new Event('focus'))");await until(fin+'&&myHands.length===23');assert(await ev('review.spots.every(s=>s.diff!=null||!phaseSizesOk(s))'))
+ // Mãos e marcas continuam depois de reabrir o app
+ await cmd('Page.reload');await sleep(700);assert.equal(await ev('myHands.length'),23);assert.equal(await ev("Object.keys(store.get('pasta',{})).length"),5)
+ // Pasta ausente e erro de leitura viram aviso
+ await ev("window.webkit={messageHandlers:{historicos:{postMessage:async()=>null}}};show(5)");await until('!folder.busy');assert(/Não encontrei a pasta/.test(await text()));await ev("window.webkit.messageHandlers.historicos.postMessage=async()=>{throw 1};syncFolder()");await until('!folder.busy');assert(/Não consegui ler a pasta/.test(await text()));assert(await ev('document.documentElement.scrollWidth<=innerWidth'))}
 assert.deepEqual(errs,[]);console.log(name,'OK')}catch(e){process.exitCode=1;console.log(name,'FAIL',e.message,errs)}
 ch.kill();process.exit()})()

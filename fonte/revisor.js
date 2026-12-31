@@ -11,7 +11,8 @@ const payOf=s=>review.pay==='auto'?s.auto:review.pay,lossOf=s=>s.diff==null||s.g
 const kindOf=s=>(s.p===s.me?0:2)+(s.go?1:0),phaseFor=s=>phaseOf(s.stacks.length,{paid:parsePay(payOf(s)).length})
 const saveReview=()=>{if(review.demo)return;try{localStorage.pokerlab_revisor=JSON.stringify({v:2,seen:review.seen,spots:review.spots,info:review.info,pay:review.pay,limit:review.limit})}catch{}}
 function rebuild(hands){const ids=new Set(hands.map(h=>h.id)),skips={},old=review.spots.filter(s=>!ids.has(s.id)),fresh=[];for(const h of hands){const d=decide(h,review.limit);fresh.push(...d.spots);if(d.skip)skips[d.skip]=(skips[d.skip]||0)+1}review.spots=[...old,...fresh];if(review.info)review.info.skips=skips}
-async function readFile(f){const b=new Uint8Array(await f.arrayBuffer());if(b[0]===255&&b[1]===254)return new TextDecoder('utf-16le').decode(b);try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}}
+const readFile=async f=>decodeHistory(new Uint8Array(await f.arrayBuffer()))
+function decodeHistory(b){if(b[0]===255&&b[1]===254)return new TextDecoder('utf-16le').decode(b);try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}}
 async function importFiles(files){try{const t=await Promise.all([...files].filter(f=>f.size<5e7).map(readFile));if(t.length)importTexts(t)}catch{review.msg='Não consegui ler um dos arquivos. Confira se ele ainda está na pasta e tente de novo.';paintReview()}}
 function importTexts(texts,demo=false){
  const r=readStars(texts,review.limit);review.msg=''
@@ -49,11 +50,11 @@ function reviewer(){
  // Cálculo interrompido ou dados de uma versão anterior: retoma uma vez por abertura do app.
  if(!resumed&&!review.run&&review.spots.some(s=>s.diff==null&&phaseSizesOk(s))){resumed=true;setTimeout(()=>evaluate(false))}
  if(revTab)return revTab===1?replayPage():statsPage()
- main.innerHTML=tabs(revTabs,0,'setRev')+`<div class="row wrap"><h1>Revisor de SNG</h1><small>Os arquivos são lidos só neste Mac</small></div><p class="sub">Importe seu histórico do PokerStars e veja quais decisões de push/fold custaram mais.</p>
+ main.innerHTML=tabs(revTabs,0,'setRev')+`<div class="row wrap"><h1>Revisor de SNG</h1><small>Os arquivos são lidos só neste Mac</small></div><p class="sub">Importe seu histórico do PokerStars e veja quais decisões de push/fold custaram mais.</p>${folderBox()}
  <section id="drop" class="drop"><div class="group wrap" style="justify-content:center"><label class="filebtn primary">Escolher arquivos<input type="file" multiple accept=".txt,text/plain" onchange="importFiles(this.files);this.value=''"></label><button onclick="$('#paste').hidden=!$('#paste').hidden">Colar texto</button><button onclick="importTexts([demoHH],true)">Ver com um exemplo</button>${review.seen.length?'<button onclick="clearHands()">Apagar mãos importadas</button>':''}</div><small>Ou arraste os arquivos .txt para cá.</small><div id="paste" hidden><textarea class="txt" rows="6" aria-label="Histórico de mãos" placeholder="PokerStars Hand #…"></textarea><button onclick="importTexts([$('#paste textarea').value])">Analisar texto</button></div><details><summary>Onde encontro meu histórico?</summary><p>No PokerStars, abra as configurações de histórico de mãos, ative a opção de salvar no computador e escolha inglês como idioma do histórico. A mesma tela mostra a pasta dos arquivos. Só entram as mãos jogadas depois de ativar.</p></details></section>
  <div class="labbar" style="grid-template-columns:2fr 1fr;padding:0"><label><small>Prêmios</small><select onchange="review.pay=this.value;evaluate()">${reviewPays.map(([v,t])=>`<option value="${v}" ${v===review.pay?'selected':''}>${t}</option>`).join('')}</select></label><label><small>Avaliar até</small><select onchange="setLimit(+this.value)">${[10,12,15,20,25].map(v=>`<option value="${v}" ${v===review.limit?'selected':''}>${v} BB efetivos</option>`).join('')}</select></label></div>
  <div id="rev" aria-live="polite"></div>`
- const d=$('#drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');importFiles(e.dataTransfer.files)}
+ paintFolder();const d=$('#drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');importFiles(e.dataTransfer.files)}
  paintReview()
 }
 function setLimit(v){review.limit=v;rebuild(pool());evaluate()}
