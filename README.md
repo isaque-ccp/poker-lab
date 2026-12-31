@@ -33,6 +33,8 @@ Os dados de pré e pós-flop já vêm prontos. Para refazê-los, veja [fonte/LEI
 
 Os ranges pré-flop são aproximados: 9-max, sem ante, stacks iguais, valor em fichas e um desconto manual para cartas baixas. O pós-flop é sempre entre dois jogadores, com poucos tamanhos de aposta e sem ICM.
 
+No Revisor, raise pequeno, limp e call para ver o flop são comparados com fold e all-in. O valor deles é uma estimativa: no máximo um adversário continua, quem ataca vai all-in e o flop usa a média das soluções do solver. Com dois ou mais adversários no flop, a jogada fica sem nota.
+
 ## Licença do solver
 
 O pós-flop usa o [postflop-solver](https://github.com/b-inary/postflop-solver), de b-inary, sob [AGPL-3.0](fonte/solver/postflop-solver/LICENSE). Quem distribuir o app precisa disponibilizar também o código-fonte.

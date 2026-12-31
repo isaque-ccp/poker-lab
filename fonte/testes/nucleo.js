@@ -57,6 +57,19 @@ if(parte==='decisoes'){
  // 4. KTs que pagou o all-in do BB: preço por ICM feito à mão
  const kt={...base,stacks:[18.74,9.09,16.52,18.55,10.67,33.28,12.6,15.55],p:7,bets:[2,0,0,0,0,0,.5,1],who:[0],heir:[0],prior:{0:C.topPct(13,order)}},G=E.solve(kt,200).games[7],i=L('KTs'),need=100*(G.callFold[0][i]-G.out[0][0])/(G.out[0][2]-G.out[0][0]);near(need,48.1,.1,'KTs');console.log('KTs precisa',need.toFixed(1),'vence',(100*G.callEq[0][i]).toFixed(1),'diferença',(G.callEV[0][i]-G.callFold[0][i]).toFixed(2));assert(G.callEV[0][i]<G.callFold[0][i])
 }
+if(parte==='entrada'){
+ // Raise pequeno, limp e call para ver o flop, contra as tabelas de 25 BB, que saem de outro programa (solver/preflop.js)
+ const P=JSON.parse(fs.readFileSync(path.join(F,'dados/preflop.json'),'utf8'))[25],cal=JSON.parse(fs.readFileSync(path.join(F,'dados/calibracao.json'),'utf8')),L=n=>[...Array(169).keys()].find(i=>C.label(i)===n)
+ const base={stacks:Array(9).fill(25),ante:'0',sb:.5,mode:'chip',payouts:[1]},blind=i=>i===8?1:i===7?.5:0,rms=(v,t,i)=>Math.sqrt(v.reduce((s,x,h)=>s+C.count(h)*(x-25+blind(i)-t[h])**2,0)/1326)
+ const pay=(i,j,extra={})=>{const g=P.resp[i+'-'+j],bets=Array(9).fill(0).map((_,k)=>blind(k));bets[i]=g.o;return E.entry({...base,p:j,bets,who:[...Array(9).keys()].filter(x=>x===i||x>j),heir:[i],prior:{[i]:P.open[i].r},play:{what:'call',to:g.o,range:g.s[1],cal},...extra})}
+ for(const i of [0,3,5,6,7]){const o=P.open[i],e=rms(E.entry({...base,p:i,play:{what:'raise',to:o.size,range:o.r,cal}}),o.ev,i);console.log('abrir da posição',i,'difere',e.toFixed(2),'BB');assert(e<.25)}
+ // No BB o call fecha a ação: as duas contas têm que dar o mesmo
+ for(const i of [0,3,6,7]){const e=rms(pay(i,8),P.resp[i+'-8'].ev[1],8);assert(e<.02,'call do BB '+i+' '+e)}
+ // SB completa e o BB só pode dar check ou all-in: mão melhor vale mais, e nenhuma perde mais que o stack
+ const limp=E.entry({...base,stacks:[12,12],p:0,play:{what:'limp',to:1,range:C.topPct(50,[...Array(169).keys()].sort((a,b)=>E.versus(b,all)-E.versus(a,all))),cal}});assert(limp.every(x=>x>10.5&&x<24));assert(limp[L('AA')]>limp[L('TT')]&&limp[L('TT')]>limp[L('T9s')]&&limp[L('T9s')]>limp[L('72o')])
+ // Dois adversários no flop: sem nota
+ const m=Array(9).fill(0).map((_,k)=>blind(k));m[2]=m[4]=2;assert.equal(E.entry({...base,p:8,bets:m,who:[2,4],heir:[2],prior:{2:all,4:all},play:{what:'call',to:2,range:all,cal}}),null)
+}
 process.on('exit',c=>console.log(parte,c?'FALHOU':'OK'))
 if(parte==='preflop'){
  // Tabelas pré-flop: somas, ordem entre posições e estratégia coerente com o valor de cada jogada
