@@ -4,11 +4,13 @@ const review={seen:[],spots:[],info:null,pay:'auto',limit:20,done:0,run:0,filter
 try{const o=JSON.parse(localStorage.pokerlab_revisor||'{}');Object.assign(review,o)
  // Versão antiga: refaz as decisões a partir das mãos guardadas, agora com todas as situações.
  if(o.spots&&o.v!==2){review.limit=20;for(const h of myHands)if(!h.tour){const s=o.spots.find(s=>s.tid===h.tid);if(s)h.tour={auto:s.auto,max:s.max,pool:s.pool,cur:s.cur}}rebuild(myHands);store.set('maos',myHands)}
+ // Raise pequeno, limp e call para ver o flop não tinham nota: calcula de novo só essas.
+ for(const s of review.spots)if(s.go==null&&s.alt===undefined)delete s.diff
  review.done=review.spots.filter(s=>s.diff!=null).length}catch{}
 const reviewPays=[['auto','Automático pelo tamanho da mesa'],['50/30/20','50/30/20'],['65/35','65/35'],['100','Vencedor leva tudo'],['1/1/1/1/1','Double or Nothing · 5 pagos'],['1/1/1','Double or Nothing · 3 pagos']]
-const TIE=.05,kinds=['Fold quando era all-in','All-in largo demais','Fold quando era call','Call largo demais']
-const payOf=s=>review.pay==='auto'?s.auto:review.pay,lossOf=s=>s.diff==null||s.go==null||s.sure===false||s.go===s.diff>0||Math.abs(s.diff)<TIE?0:Math.abs(s.diff)
-const kindOf=s=>(s.p===s.me?0:2)+(s.go?1:0),phaseFor=s=>phaseOf(s.stacks.length,{paid:parsePay(payOf(s)).length})
+const TIE=.05,kinds=['Fold quando era all-in','All-in largo demais','Fold quando era call','Call largo demais','Raise pequeno errado','Limp errado','Call errado para ver o flop']
+const payOf=s=>review.pay==='auto'?s.auto:review.pay,judged=s=>s.diff!=null&&(s.go!=null||s.alt!=null),lossOf=s=>!judged(s)||s.sure===false?0:s.go==null?playGrade(s)?0:playCost(s.diff,s.alt):s.go===s.diff>0||Math.abs(s.diff)<TIE?0:Math.abs(s.diff)
+const kindOf=s=>s.go==null?{raise:4,limp:5,call:6}[s.what]:(s.p===s.me?0:2)+(s.go?1:0),phaseFor=s=>phaseOf(s.stacks.length,{paid:parsePay(payOf(s)).length})
 const saveReview=()=>{if(review.demo)return;try{localStorage.pokerlab_revisor=JSON.stringify({v:2,seen:review.seen,spots:review.spots,info:review.info,pay:review.pay,limit:review.limit})}catch{}}
 function rebuild(hands){const ids=new Set(hands.map(h=>h.id)),skips={},old=review.spots.filter(s=>!ids.has(s.id)),fresh=[];for(const h of hands){const d=decide(h,review.limit);fresh.push(...d.spots);if(d.skip)skips[d.skip]=(skips[d.skip]||0)+1}review.spots=[...old,...fresh];if(review.info)review.info.skips=skips}
 const readFile=async f=>decodeHistory(new Uint8Array(await f.arrayBuffer()))
@@ -36,9 +38,10 @@ async function evaluate(all=true){
  const run=++review.run;if(all)review.spots.forEach(s=>delete s.diff);review.done=review.spots.filter(s=>s.diff!=null).length;paintReview()
  const todo=review.spots.filter(s=>s.diff==null&&phaseSizesOk(s)),size=Math.min(3,Math.max(1,(navigator.hardwareConcurrency||4)-2),todo.length);let next=0
  const pool=worker?Array.from({length:size},()=>makeWorker()):[null]
- await Promise.all(pool.map(async w=>{while(next<todo.length&&run===review.run){const s=todo[next++],go=(job,it=200)=>w?w.solve(job,it):runLocal(job,it),res=await go(jobOf(s)),v=viewOf(res,s.p,s.me);if(run!==review.run)break;s.diff=v.diff[s.hand];s.range=pctOf(v.range);
+ await Promise.all(pool.map(async w=>{while(next<todo.length&&run===review.run){const s=todo[next++],go=(job,it=200)=>w?w.solve(job,it):runLocal(job,it),res=await go(jobOf(s)),v=viewOf(res,s.p,s.me);if(run!==review.run)break;s.diff=v.diff[s.hand];s.range=pctOf(v.range);delete s.sure
+  if(s.go==null){s.alt=altOf(s,res);if(s.alt!=null&&playGrade(s)<2){const t=[];for(const f of [.6,1.6]){const r=await go(jobOf(s,{scale:f}),80);t.push(playGrade(s,viewOf(r,s.p,s.me).diff[s.hand],altOf(s,r)))}if(run!==review.run)break;s.sure=t.every(g=>g<2)}}
   // Situações que dependem do range de quem entrou: só vira erro se a resposta não muda com ele mais fechado e mais largo.
-  if(s.bets&&s.go!==s.diff>0){const pct=s.p===s.me||s.lock?null:pctOf(viewOf(res,s.p,s.p).range),t=[];for(const f of [.6,1.6]){t.push(viewOf(await go(jobOf(s,pct?{pct:Math.min(95,pct*f)}:{scale:f}),80),s.p,s.me).diff[s.hand])}if(run!==review.run)break;s.sure=t.every(d=>d>0===s.diff>0)}
+  if(s.go!=null&&s.bets&&s.go!==s.diff>0){const pct=s.p===s.me||s.lock?null:pctOf(viewOf(res,s.p,s.p).range),t=[];for(const f of [.6,1.6]){t.push(viewOf(await go(jobOf(s,pct?{pct:Math.min(95,pct*f)}:{scale:f}),80),s.p,s.me).diff[s.hand])}if(run!==review.run)break;s.sure=t.every(d=>d>0===s.diff>0)}
   review.done++;paintReview(true)}w?.stop()}))
  if(run===review.run){saveReview();if(page===5&&revTab===1)replayPage2();else paintReview()}
 }
@@ -63,7 +66,7 @@ function paintReview(progress){
  const box=$('#rev');if(!box)return
  if(progress&&review.done<review.spots.length&&$('#revbar')){$('#revbar').style.width=100*review.done/review.spots.length+'%';$('#revcount').textContent=review.done+' de '+review.spots.length;return}
  const msg=review.msg?`<div class="note">${review.msg}</div>`:'';if(!review.info){box.innerHTML=msg;return}
- const ok=review.spots.filter(s=>s.diff!=null&&s.go!=null),bad=ok.filter(s=>lossOf(s)).sort((a,b)=>lossOf(b)-lossOf(a)),total=bad.reduce((a,s)=>a+lossOf(s),0),paid=ok.filter(s=>s.pool),currencies=new Set(paid.map(s=>s.cur)),running=review.done<review.spots.filter(phaseSizesOk).length,drillable=bad.filter(s=>!s.bets&&(review.filter<0||kindOf(s)===review.filter)).length
+ const ok=review.spots.filter(judged),bad=ok.filter(s=>lossOf(s)).sort((a,b)=>lossOf(b)-lossOf(a)),total=bad.reduce((a,s)=>a+lossOf(s),0),paid=ok.filter(s=>s.pool),currencies=new Set(paid.map(s=>s.cur)),running=review.done<review.spots.filter(phaseSizesOk).length,drillable=bad.filter(s=>!s.bets&&s.go!=null&&(review.filter<0||kindOf(s)===review.filter)).length
  const skips=Object.entries(review.info.skips).sort((a,b)=>b[1]-a[1]),list=bad.filter(s=>review.filter<0||kindOf(s)===review.filter)
  review.list=list
  box.innerHTML=msg+(review.demo?'<div class="note">Exemplo fictício. Importe seus arquivos para ver suas mãos.</div>':'')+(running?`<section><div class="row"><h2>Calculando decisões</h2><small id="revcount">${review.done} de ${review.spots.length}</small></div><div class="bar" style="margin-bottom:0"><i id="revbar" style="width:${100*review.done/review.spots.length}%"></i></div></section>`:`
@@ -71,13 +74,13 @@ function paintReview(progress){
  ${skips.length?`<details><summary>Mãos fora da avaliação: ${skips.reduce((a,x)=>a+x[1],0)}</summary>${skips.map(([k,v])=>`<div class="kv"><span class="dim">${k}</span><b>${v}</b></div>`).join('')}</details>`:''}${ok.length||review.spots.length?`<div style="margin-top:14px"><button class="primary" onclick="setRev(1)">Ver o range de cada mão</button></div>`:''}</section>
  ${bad.length?`<div class="leaks">${kinds.map((k,i)=>{const x=bad.filter(s=>kindOf(s)===i);return `<button class="${review.filter===i?'on':''}" aria-pressed="${review.filter===i}" ${x.length?'':'disabled'} onclick="review.filter=review.filter===${i}?-1:${i};review.show=15;paintReview()"><span>${k}</span><b>${num(x.reduce((a,s)=>a+lossOf(s),0),1)}%</b><small>${x.length} ${x.length===1?'erro':'erros'}</small></button>`}).join('')}</div>
  <div class="row wrap" style="margin-top:18px"><h2>Do mais caro ao mais barato</h2>${drillable?`<button onclick="trainErrors()">Treinar ${drillable===1?'1 erro':drillable+' erros'}</button>`:''}</div>
- ${list.slice(0,review.show).map((s,i)=>{const names=seatNames(s.stacks.length),a=s.p===s.me?'all-in':'call';return `<div class="err"><span class="mini">${s.cards.map(c=>`<i style="color:${colors['shdc'.indexOf(c[1])]}">${c[0]}${suits['shdc'.indexOf(c[1])]}</i>`).join('')}</span><div><b>${s.go?'Você deu '+a:'Você deu fold'}. Melhor: ${s.go?'fold':a}.</b><small>${names[s.me]} com ${num(s.stacks[s.me],1)} BB${s.p===s.me?'':', contra all-in de '+names[s.p]} · ${s.stacks.length} restantes · ${phases[phaseFor(s)]}</small><small>Range correto: ${num(s.range,0)}%${s.bets?' (estimado)':''} · Mão #${s.id}${s.date?' · '+s.date:''}</small></div><span class="cost"><b>−${num(lossOf(s))}%</b>${s.pool?`<small>${money(lossOf(s),s)}</small>`:''}</span><span class="group wrap"><button onclick="replayHand('${s.id}',${s.k})">Ver o range</button>${s.bets?'':`<button onclick="reviewInLab(${i})">Abrir no ICM</button>`}${askBtn('list',i)}</span></div>`}).join('')}
+ ${list.slice(0,review.show).map((s,i)=>{const names=seatNames(s.stacks.length),a=s.p===s.me?'all-in':'call';return `<div class="err"><span class="mini">${s.cards.map(c=>`<i style="color:${colors['shdc'.indexOf(c[1])]}">${c[0]}${suits['shdc'.indexOf(c[1])]}</i>`).join('')}</span><div><b>${s.go==null?'Você '+didWhat(s):s.go?'Você deu '+a:'Você deu fold'}. Melhor: ${s.go==null?s.diff>0?a:'fold':s.go?'fold':a}.</b><small>${names[s.me]} com ${num(s.stacks[s.me],1)} BB${s.p===s.me?'':', contra all-in de '+names[s.p]} · ${s.stacks.length} restantes · ${phases[phaseFor(s)]}</small><small>${s.go==null?'Range de all-in':'Range correto'}: ${num(s.range,0)}%${s.bets?' (estimado)':''} · Mão #${s.id}${s.date?' · '+s.date:''}</small></div><span class="cost"><b>−${num(lossOf(s))}%</b>${s.pool?`<small>${money(lossOf(s),s)}</small>`:''}</span><span class="group wrap"><button onclick="replayHand('${s.id}',${s.k})">Ver o range</button>${s.bets?'':`<button onclick="reviewInLab(${i})">Abrir no ICM</button>`}${askBtn('list',i)}</span></div>`}).join('')}
  ${list.length>review.show?`<div class="center" style="margin-top:12px"><button onclick="review.show+=15;paintReview()">Mostrar mais</button></div>`:''}`:ok.length?'<p class="center" style="margin-top:18px">Nenhum erro acima de 0,05% do prêmio.</p>':'<p class="center" style="margin-top:18px">Nenhuma decisão de push/fold para avaliar aqui.</p>'}
- <p class="fine">O adversário é tratado como se jogasse o equilíbrio. Quando alguém já entrou no pote, o range dele é estimado pela posição, e só conta como erro o que continua errado com esse range mais fechado e mais largo. Diferenças abaixo de 0,05% do prêmio contam como limítrofes.</p>`)
+ <p class="fine">O adversário é tratado como se jogasse o equilíbrio. Quando alguém já entrou no pote, o range dele é estimado pela posição, e só conta como erro o que continua errado com esse range mais fechado e mais largo. Diferenças abaixo de 0,05% do prêmio contam como limítrofes. Raise pequeno, limp e call para ver o flop são comparados com fold e all-in; o valor deles é uma estimativa, então só vira erro o que custa mais de um quarto de blind.</p>`)
 }
 function reviewInLab(i){const s=review.list[i];spot={...s,pay:payOf(s),h:s.hand};openInLab();spot=null}
 let drillQueue=[],fromErrors=false
-function trainErrors(){ahead=null;drillQueue=review.list.filter(s=>!s.bets).slice(0,30).sort(()=>Math.random()-.5);fromErrors=true;drillTab=0;spot=null;show(3)}
+function trainErrors(){ahead=null;drillQueue=review.list.filter(s=>!s.bets&&s.go!=null).slice(0,30).sort(()=>Math.random()-.5);fromErrors=true;drillTab=0;spot=null;show(3)}
 
 const revTabs=['Importar e erros','Mão a mão','Estatísticas'],pool=()=>review.demo?review.demoHands||[]:myHands
 function setRev(i){revTab=i;show(5)}

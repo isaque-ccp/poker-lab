@@ -5,11 +5,25 @@ function jobOf(s,o={}){
  const job={stacks:s.stacks,ante:s.ante,sb:s.sb,payouts:parsePay(payOf(s)),mode:'icm',from:s.p,p:s.p},f=o.scale||1,over=s.bets&&s.p===s.me
  if(s.bets){Object.assign(job,{bets:s.bets,who:s.who,heir:s.heir,prior:Object.fromEntries(Object.entries(s.prior).map(([i,p])=>[i,topRangeOf(over&&o.pct?o.pct:p*f)]))})}
  const lock=s.p===s.me?0:o.pct||s.lock*f;if(lock)job.locks={[s.p+'-'+s.p]:topRangeOf(lock)}
+ if(s.go==null){const p=playPct(s);if(p)job.play={what:s.what,to:s.to,range:topRangeOf(p*f),cal:CAL}}
  return job
 }
+// Raise pequeno, limp e call para ver o flop: o range com que os outros imaginam você. Abrir e entrar de limp usam a mesma estimativa por posição dos adversários.
+// Contra um raise, vale a frequência das tabelas do app: 3-bet na de 35 BB, a mais curta que tem 3-bet pequeno, e call na de 25 BB.
+const CAL=JSON.parse($('#caldata').textContent)
+function playPct(s){
+ const n=s.stacks.length,own=s.prior?.[s.me];if(!s.bets||Math.max(...s.bets)<=1.001)return openPct(s.me,n,s.what==='raise'?'r':'l')
+ if(own)return s.what==='call'?own:0
+ const off=9-n,g=k=>PRE[k].resp[Math.max(0,s.heir[0]+off)+'-'+Math.max(1,s.me+off)],sum=(t,acts)=>t?Math.max(3,acts.reduce((a,x)=>a+(t.acts.includes(x)?pctOf(t.s[t.acts.indexOf(x)]):0),0)):0
+ return s.what==='call'?sum(g(25),['call']):sum(g(35),['3bet','allin'])
+}
+// Custo da entrada contra a melhor entre fold e all-in. Nota com as mesmas faixas do pré-flop (gradeOf), trocando 1 BB pela fatia média do prêmio que ele vale.
+const playCost=(diff,alt)=>Math.max(0,diff)-alt,playGrade=(s,diff=s.diff,alt=s.alt)=>{const c=playCost(diff,alt);return c<TIE?2:gradeOf(0,c,100/s.stacks.reduce((a,b)=>a+b,0))}
+const altOf=(s,r)=>r.play?r.play[s.hand]-r.games[s.p].fold:null
+const didWhat=s=>({fold:'deu fold',call:s.go?'pagou o all-in':'pagou para ver o flop',limp:'entrou de limp',raise:'aumentou para '+num(s.to,1)+' BB',allin:'foi all-in'}[s.what])
 const solved=new Map()
 function solveView(s,pct){const key=[s.id,s.k,payOf(s),pct||''].join('|');if(!solved.has(key)){if(solved.size>150)solved.delete(solved.keys().next().value);solved.set(key,null);solveSpot(jobOf(s,{pct}),200).then(r=>{solved.set(key,r);paintAnswer()})}return solved.get(key)}
-const verdictOf=s=>s.diff==null?'':s.go==null?(s.diff<-TIE&&s.sure!==false?'warn':'info'):lossOf(s)?'bad':s.sure===false&&s.go!==s.diff>0&&Math.abs(s.diff)>=TIE?'warn':'ok'
+const verdictOf=s=>s.diff==null?'':s.go==null?s.alt!=null?s.sure===false?'warn':['bad','warn','ok'][playGrade(s)]:(s.diff<-TIE&&s.sure!==false?'warn':'info'):lossOf(s)?'bad':s.sure===false&&s.go!==s.diff>0&&Math.abs(s.diff)>=TIE?'warn':'ok'
 const preMarks=new Map(),preMark=id=>{if(!preMarks.has(id)){const h=pool().find(x=>x.id===id),p=h&&/acima/.test(decide(h,review.limit).skip)&&preReview(h);preMarks.set(id,p?.q?['bad','warn','ok'][p.grade]:'')}return preMarks.get(id)}
 const handMark=id=>{const v=review.spots.filter(s=>s.id===id).map(verdictOf);if(!v.length)return preMark(id);return ['bad','warn','ok','info'].find(x=>v.includes(x))||''}
 const markText={bad:'com erro',warn:'atenção',ok:'certa',info:'range disponível','':'sem cálculo'}
@@ -46,11 +60,11 @@ function paintAnswer(){
  if(!r){box.innerHTML='<section><h2>Calculando o range…</h2></section>';return}
  const g=r.games[s.p],mine=viewOf(r,s.p,s.me),d=mine.diff[s.hand],act=push?'all-in':'call',inR=mine.range[s.hand],tie=Math.abs(d)<TIE,seat=rp.seat??s.me
  const seen=v=>{const x=viewOf(r,s.p,v).range,pr=s.prior?.[v];if(pr==null||v===s.me)return x;const w=jobOf(s,{pct:rp.pct}).prior[v];return x.map((q,i)=>q*w[i])}
- const range=seen(seat),hue=seat===s.p?'#bf525d':'#23866b',did={fold:'deu fold',call:s.go?'pagou o all-in':'pagou para ver o flop',limp:'entrou de limp',raise:'aumentou para '+num(s.to,1)+' BB',allin:'foi all-in'}[s.what]
+ const range=seen(seat),hue=seat===s.p?'#bf525d':'#23866b',did=didWhat(s),alt=s.go==null?altOf(s,r):null,gr=alt==null?null:playGrade(s,d,alt)
  const best=tie?'As duas opções valem quase o mesmo.':`O melhor era ${d>0?act:'fold'}.`,unsure=s.sure===false&&!rp.pct
- const right=s.go!=null&&(tie||s.go===d>0),title=s.go==null?`Você ${did}`:right?`Você ${did}. ${tie?'Decisão indiferente.':'Certo.'}`:`Você ${did}. ${unsure?'Depende do adversário.':best}`
- const tone=s.go==null?'':right?'green':unsure?'':'neg'
- const extra=s.go==null?`${tie?'Entre all-in e fold, a mão é indiferente.':d>0?'Entre all-in e fold, o melhor é all-in.':'Entre all-in e fold, o melhor é fold.'} ${s.what==='raise'?'O raise pequeno em si':s.what==='limp'?'O limp em si':'Pagar para ver o flop'} ainda não é avaliado.`:unsure?'Com um range mais fechado ou mais largo de quem entrou, a resposta muda. Ajuste abaixo e compare.':''
+ const right=s.go!=null&&(tie||s.go===d>0),better=d>0?'all-in':'fold',title=s.go==null?`Você ${did}${gr==null?'':gr===2?'. Certo.':unsure?'. Depende do adversário.':gr?'. Por pouco: o melhor era '+better+'.':'. O melhor era '+better+'.'}`:right?`Você ${did}. ${tie?'Decisão indiferente.':'Certo.'}`:`Você ${did}. ${unsure?'Depende do adversário.':best}`
+ const tone=s.go==null?gr===2?'green':gr===0&&!unsure?'neg':'':right?'green':unsure?'':'neg'
+ const extra=gr!=null?`Contra dar fold, ${{raise:'esse raise',limp:'esse limp',call:'esse call'}[s.what]} vale ${sign(alt)}% do prêmio e o all-in vale ${sign(d)}%.${gr<2&&unsure?' Com um range mais fechado ou mais largo de quem está na mão, a resposta muda.':''}`:s.go==null?`${tie?'Entre all-in e fold, a mão é indiferente.':d>0?'Entre all-in e fold, o melhor é all-in.':'Entre all-in e fold, o melhor é fold.'} ${s.what==='raise'?'Este raise não recebe nota: você já tinha entrado no pote antes dele.':'Esta jogada não recebe nota: o cálculo do flop só vale contra um adversário, e aqui haveria dois ou mais.'}`:unsure?'Com um range mais fechado ou mais largo de quem entrou, a resposta muda. Ajuste abaixo e compare.':''
  const j=g.seats.indexOf(s.me),out=push?null:g.out[j],fold=push?0:g.callFold[j][s.hand],need=push?0:100*(fold-out[0])/(out[2]-out[0]),eq=push?0:100*g.callEq[j][s.hand]
  const main2=s.p!==s.me?s.p:s.heir?.length===1?s.heir[0]:Object.keys(s.prior||{})[0],now=rp.pct||(push?s.prior?.[main2]:pctOf(viewOf(r,s.p,s.p).range)),others=push?g.seats:[s.p]
  box.innerHTML=`<section>${spots.length>1?`<div class="group wrap" style="gap:4px;margin-bottom:12px">${spots.map((x,i)=>`<button class="${x===s?'on':''}" onclick="goDecision(${x.k})">Decisão ${i+1}</button>`).join('')}</div>`:''}
@@ -61,7 +75,7 @@ function paintAnswer(){
  <div class="brush" id="anshand"></div>
  ${push?'':`<div class="brush"><div class="kv"><span class="dim">Precisa vencer</span><b>${num(need,0)}%</b></div><div class="kv"><span class="dim">${cells[s.hand].name} vence</span><b class="${eq<need?'neg':'green'}">${num(eq,0)}%</b></div></div>`}
  ${now?`<div class="brush"><label><span class="row"><small>${push?'E se quem entrou joga':`E se ${names[s.p]} ${s.lock?'aposta':'dá all-in'} com`}</small><b id="ansp">${num(now,0)}%</b></span><input type="range" min="3" max="100" value="${Math.round(now)}" aria-label="Range do adversário" oninput="$('#ansp').textContent=this.value+'%'" onchange="rp.pct=+this.value;paintAnswer()"></label>${rp.pct?'<button onclick="rp.pct=0;paintAnswer()">Voltar ao cálculo</button>':''}</div>`:''}
- ${s.bets?'':'<div class="brush"><button onclick="answerInLab()">Abrir no ICM</button></div>'}</aside></div>${s.bets?`<p class="fine">O range de quem já tinha entrado é uma estimativa pela posição. Use o controle para testar outro.</p>`:''}</section>`
+ ${s.bets?'':'<div class="brush"><button onclick="answerInLab()">Abrir no ICM</button></div>'}</aside></div>${s.bets?`<p class="fine">O range de quem já tinha entrado é uma estimativa pela posição. Use o controle para testar outro.</p>`:''}${gr!=null?'<p class="fine">A tabela mostra o range de all-in. O valor da sua jogada é uma estimativa: no máximo um adversário continua, ele responde a um range típico da sua posição, quem ataca vai all-in, e o flop vale o que mãos assim levam, em média, nas soluções do solver.</p>':''}</section>`
  const cellsEl=[...$('#ansgrid').children];cellsEl.forEach((b,i)=>{const q=range[i]*100;b.style.background=`linear-gradient(90deg,${hue} ${q}%,#253d58 ${q}%)`;b.classList.toggle('mine',i===s.hand);b.setAttribute('aria-label',cells[i].name+': '+num(q,0)+'%')})
  const detail=i=>{const x=viewOf(r,s.p,seat),e=x.diff[i],same=Math.abs(e)<.005,a=seat===s.p?'All-in':'Call';$('#anshand').innerHTML=`<div class="row"><strong style="font-size:17px">${cells[i].name}</strong><small>${num(range[i]*100,0)}% do range</small></div><div class="verdict ${e>0&&!same?'green':''}">${same?'Indiferente':e>0?a:'Fold'}</div><div class="kv"><span class="dim">${a} contra fold</span><b class="${e<0?'neg':''}">${sign(e)}% do prêmio</b></div>`}
  detail(rp.focus??s.hand);$('#ansgrid').onpointerover=e=>{const i=e.target.closest('[data-i]')?.dataset.i;if(i!=null)detail(+i)};$('#ansgrid').onpointerleave=()=>detail(rp.focus??s.hand);$('#ansgrid').onclick=e=>{const i=e.target.closest('[data-i]')?.dataset.i;if(i!=null){rp.focus=+i;detail(+i)}}
